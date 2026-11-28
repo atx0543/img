@@ -6,12 +6,15 @@
   <title>AI画像 分割 ＋ カタログメーカー</title>
   <style>
     :root {
+      color-scheme: light;
       --bg: #f4f8fa;
       --surface: #ffffff;
       --surface-soft: #eef4f7;
       --border: #dce5ea;
       --border-dashed: #94a9b5;
       --text: #162430;
+      --text-strong: #13222e;
+      --text-label: #243645;
       --text-muted: #5a6d7c;
       --primary: #009485;
       --primary-hover: #007d70;
@@ -19,11 +22,86 @@
       --secondary-bg: #ebf1f4;
       --secondary-hover: #dde7ec;
       --secondary-text: #273947;
+      --secondary-disabled-text: #93a4b0;
       --danger: #d94646;
+      --input-bg: #ffffff;
+      --input-border: #cbd7df;
+      --file-input-bg: #f8fbfc;
+      --dropzone-bg: #fafcfd;
+      --dropzone-hover-bg: #edf8f6;
+      --dropzone-bar-bg: #f3f6f8;
+      --dropzone-bar-border: #d6e0e6;
+      --fake-btn-bg: #e9eef1;
+      --fake-btn-border: #9aa8b2;
+      --fake-btn-text: #1f2e3a;
+      --slider-track: #d5dfe5;
+      --slider-thumb: #1f2d38;
+      --slider-text: #3a4f5e;
+      --slider-val: #536877;
+      --progress-track-bg: #dce4e9;
+      --progress-track-border: #2b3a46;
+      --status-bg: #edf3f6;
+      --status-text: #243847;
+      --status-err-bg: #fdf0f0;
+      --status-err-text: #a62626;
+      --theme-switch-bg: #e6eef2;
+      --theme-switch-border: #d2dee5;
+      --theme-switch-text: #5a6d7c;
+      --theme-switch-active-bg: #ffffff;
+      --theme-switch-active-text: #13222e;
+      --theme-switch-active-shadow: 0 1px 3px rgba(16, 36, 48, 0.12);
       --radius-lg: 14px;
       --radius-md: 10px;
       --radius-sm: 8px;
       --shadow-sm: 0 1px 2px rgba(16, 36, 48, 0.04);
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0f1419;
+      --surface: #182028;
+      --surface-soft: #111820;
+      --border: #283440;
+      --border-dashed: #4a5e70;
+      --text: #e6edf3;
+      --text-strong: #f3f7fa;
+      --text-label: #cdd9e3;
+      --text-muted: #8fa2b2;
+      --primary: #00a896;
+      --primary-hover: #009182;
+      --primary-disabled: #1f5c55;
+      --secondary-bg: #232f3b;
+      --secondary-hover: #2d3c4b;
+      --secondary-text: #d6e1ea;
+      --secondary-disabled-text: #627484;
+      --danger: #f06565;
+      --input-bg: #111820;
+      --input-border: #334352;
+      --file-input-bg: #111820;
+      --dropzone-bg: #141c24;
+      --dropzone-hover-bg: #132c2b;
+      --dropzone-bar-bg: #1d2731;
+      --dropzone-bar-border: #303f4e;
+      --fake-btn-bg: #293643;
+      --fake-btn-border: #4b5f72;
+      --fake-btn-text: #e6edf3;
+      --slider-track: #31404f;
+      --slider-thumb: #d6e1ea;
+      --slider-text: #b7c6d3;
+      --slider-val: #9fb2c2;
+      --progress-track-bg: #24303c;
+      --progress-track-border: #4f6477;
+      --status-bg: #1a242e;
+      --status-text: #d2dde6;
+      --status-err-bg: #351c20;
+      --status-err-text: #ff9c9c;
+      --theme-switch-bg: #161c22;
+      --theme-switch-border: #2b3744;
+      --theme-switch-text: #94a3b2;
+      --theme-switch-active-bg: #2a323b;
+      --theme-switch-active-text: #ffffff;
+      --theme-switch-active-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+      --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.25);
     }
 
     * {
@@ -38,6 +116,7 @@
       font-family: "Yu Gothic UI", "Hiragino Kaku Gothic ProN", "Meiryo", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       line-height: 1.5;
       -webkit-font-smoothing: antialiased;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
 
     .container {
@@ -47,6 +126,15 @@
 
     header {
       margin-bottom: 18px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .header-title {
+      min-width: 0;
     }
 
     h1 {
@@ -54,13 +142,59 @@
       font-size: 26px;
       font-weight: 800;
       letter-spacing: 0.01em;
-      color: #13222e;
+      color: var(--text-strong);
     }
 
     .subtitle {
       margin: 0;
       font-size: 13.5px;
       color: var(--text-muted);
+    }
+
+    /* Theme Switcher */
+    .theme-switcher {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 999px;
+      background: var(--theme-switch-bg);
+      border: 1px solid var(--theme-switch-border);
+      flex-shrink: 0;
+    }
+
+    .theme-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--theme-switch-text);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1;
+      padding: 7px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .theme-btn:hover {
+      color: var(--text-strong);
+    }
+
+    .theme-btn.active {
+      background: var(--theme-switch-active-bg);
+      color: var(--theme-switch-active-text);
+      box-shadow: var(--theme-switch-active-shadow);
+    }
+
+    .theme-btn svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
     }
 
     /* Mode Tabs */
@@ -123,7 +257,7 @@
     .field label {
       font-size: 13px;
       font-weight: 700;
-      color: #243645;
+      color: var(--text-label);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -140,9 +274,9 @@
       width: 100%;
       height: 40px;
       padding: 0 12px;
-      border: 1px solid #cbd7df;
+      border: 1px solid var(--input-border);
       border-radius: var(--radius-md);
-      background: #ffffff;
+      background: var(--input-bg);
       color: var(--text);
       font-size: 14px;
       font-family: inherit;
@@ -169,9 +303,9 @@
       min-width: 0;
       font-size: 12.5px;
       padding: 6px 8px;
-      border: 1px solid #cbd7df;
+      border: 1px solid var(--input-border);
       border-radius: var(--radius-sm);
-      background: #f8fbfc;
+      background: var(--file-input-bg);
       color: var(--text);
     }
 
@@ -179,9 +313,9 @@
       flex-shrink: 0;
       height: 32px;
       padding: 0 8px;
-      border: 1px solid #cbd7df;
+      border: 1px solid var(--input-border);
       border-radius: 6px;
-      background: #ffffff;
+      background: var(--input-bg);
       color: var(--text-muted);
       font-size: 12px;
       cursor: pointer;
@@ -203,7 +337,7 @@
     .dropzone {
       border: 2px dashed var(--border-dashed);
       border-radius: var(--radius-lg);
-      background: #fafcfd;
+      background: var(--dropzone-bg);
       padding: 20px 22px;
       text-align: center;
       cursor: pointer;
@@ -213,14 +347,14 @@
 
     .dropzone:hover,
     .dropzone.dragover {
-      background: #edf8f6;
+      background: var(--dropzone-hover-bg);
       border-color: var(--primary);
     }
 
     .dropzone-title {
       font-size: 14px;
       font-weight: 700;
-      color: #203240;
+      color: var(--text-label);
       margin: 0 0 12px;
     }
 
@@ -228,8 +362,8 @@
       display: flex;
       align-items: center;
       gap: 10px;
-      background: #f3f6f8;
-      border: 1px solid #d6e0e6;
+      background: var(--dropzone-bar-bg);
+      border: 1px solid var(--dropzone-bar-border);
       border-radius: 6px;
       padding: 7px 10px;
       text-align: left;
@@ -237,12 +371,12 @@
 
     .fake-file-btn {
       flex-shrink: 0;
-      background: #e9eef1;
-      border: 1px solid #9aa8b2;
+      background: var(--fake-btn-bg);
+      border: 1px solid var(--fake-btn-border);
       border-radius: 4px;
       padding: 4px 12px;
       font-size: 13px;
-      color: #1f2e3a;
+      color: var(--fake-btn-text);
       font-weight: 600;
     }
 
@@ -293,7 +427,7 @@
       justify-content: space-between;
       font-size: 14.5px;
       font-weight: 800;
-      color: #172734;
+      color: var(--text-strong);
     }
 
     .cut-dim {
@@ -344,7 +478,7 @@
       align-items: center;
       gap: 10px;
       font-size: 12.5px;
-      color: #3a4f5e;
+      color: var(--slider-text);
     }
 
     .slider-row input[type="range"] {
@@ -353,7 +487,7 @@
       width: 100%;
       height: 6px;
       border-radius: 999px;
-      background: #d5dfe5;
+      background: var(--slider-track);
       outline: none;
       cursor: pointer;
     }
@@ -364,7 +498,7 @@
       width: 13px;
       height: 15px;
       border-radius: 3px;
-      background: #1f2d38;
+      background: var(--slider-thumb);
       border: none;
       cursor: pointer;
     }
@@ -373,7 +507,7 @@
       width: 13px;
       height: 15px;
       border-radius: 3px;
-      background: #1f2d38;
+      background: var(--slider-thumb);
       border: none;
       cursor: pointer;
     }
@@ -381,7 +515,7 @@
     .slider-val {
       text-align: right;
       font-variant-numeric: tabular-nums;
-      color: #536877;
+      color: var(--slider-val);
       font-weight: 600;
     }
 
@@ -425,7 +559,7 @@
       gap: 8px;
       font-size: 14px;
       font-weight: 700;
-      color: #243645;
+      color: var(--text-label);
       cursor: pointer;
       user-select: none;
     }
@@ -456,8 +590,8 @@
     .progress-track {
       width: 100%;
       height: 8px;
-      background: #dce4e9;
-      border-bottom: 2px solid #2b3a46;
+      background: var(--progress-track-bg);
+      border-bottom: 2px solid var(--progress-track-border);
       border-radius: 3px;
       overflow: hidden;
     }
@@ -513,7 +647,7 @@
     }
 
     .btn-secondary:disabled {
-      color: #93a4b0;
+      color: var(--secondary-disabled-text);
       cursor: not-allowed;
     }
 
@@ -525,19 +659,19 @@
 
     /* Status Bar */
     .status-bar {
-      background: #edf3f6;
+      background: var(--status-bg);
       border-radius: var(--radius-md);
       padding: 13px 16px;
       font-size: 13.5px;
-      color: #243847;
+      color: var(--status-text);
       min-height: 46px;
       display: flex;
       align-items: center;
     }
 
     .status-bar.error {
-      background: #fdf0f0;
-      color: #a62626;
+      background: var(--status-err-bg);
+      color: var(--status-err-text);
     }
 
     .sr-only {
@@ -580,8 +714,32 @@
 <body>
   <div class="container">
     <header>
-      <h1>AI Image Splitter + Catalog Creator</h1>
-      <p class="subtitle">生成AI・LM Studio不要。画像処理はすべてこの端末のブラウザ内で実行します（サーバー送信なし）。</p>
+      <div class="header-title">
+        <h1>AI Image Splitter + Catalog Creator</h1>
+        <p class="subtitle">生成AI・LM Studio不要。画像処理はすべてこの端末のブラウザ内で実行します（サーバー送信なし）。</p>
+      </div>
+      <div class="theme-switcher" role="group" aria-label="画面テーマ切り替え">
+        <button type="button" class="theme-btn active" id="themeLightBtn" data-theme-value="light" aria-pressed="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2"></path>
+            <path d="M12 20v2"></path>
+            <path d="m4.93 4.93 1.41 1.41"></path>
+            <path d="m17.66 17.66 1.41 1.41"></path>
+            <path d="M2 12h2"></path>
+            <path d="M20 12h2"></path>
+            <path d="m6.34 17.66-1.41 1.41"></path>
+            <path d="m19.07 4.93-1.41 1.41"></path>
+          </svg>
+          <span>ライト</span>
+        </button>
+        <button type="button" class="theme-btn" id="themeDarkBtn" data-theme-value="dark" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+          </svg>
+          <span>ダーク</span>
+        </button>
+      </div>
     </header>
 
     <div class="mode-tabs" role="tablist" aria-label="処理モード">
@@ -1847,7 +2005,45 @@
         }
       });
 
+      // ===== Theme Switcher =====
+      const THEME_STORAGE_KEY = 'ai-image-splitter-theme';
+      const themeLightBtn = document.getElementById('themeLightBtn');
+      const themeDarkBtn = document.getElementById('themeDarkBtn');
+
+      function applyTheme(theme) {
+        const isDark = theme === 'dark';
+        if (isDark) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        } else {
+          document.documentElement.removeAttribute('data-theme');
+        }
+        themeLightBtn.classList.toggle('active', !isDark);
+        themeDarkBtn.classList.toggle('active', isDark);
+        themeLightBtn.setAttribute('aria-pressed', String(!isDark));
+        themeDarkBtn.setAttribute('aria-pressed', String(isDark));
+      }
+
+      function setTheme(theme) {
+        applyTheme(theme);
+        try {
+          localStorage.setItem(THEME_STORAGE_KEY, theme);
+        } catch (_) {
+          // localStorage unavailable
+        }
+      }
+
+      themeLightBtn.addEventListener('click', () => setTheme('light'));
+      themeDarkBtn.addEventListener('click', () => setTheme('dark'));
+
       // ===== Init =====
+      try {
+        const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+        if (savedTheme === 'dark' || savedTheme === 'light') {
+          applyTheme(savedTheme);
+        }
+      } catch (_) {
+        // ignore
+      }
       dateStrEl.value = getTodayYYYYMMDD();
       populateOutputSizes();
     })();
