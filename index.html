@@ -1,0 +1,1856 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI画像 分割 ＋ カタログメーカー</title>
+  <style>
+    :root {
+      --bg: #f4f8fa;
+      --surface: #ffffff;
+      --surface-soft: #eef4f7;
+      --border: #dce5ea;
+      --border-dashed: #94a9b5;
+      --text: #162430;
+      --text-muted: #5a6d7c;
+      --primary: #009485;
+      --primary-hover: #007d70;
+      --primary-disabled: #7ec9c1;
+      --secondary-bg: #ebf1f4;
+      --secondary-hover: #dde7ec;
+      --secondary-text: #273947;
+      --danger: #d94646;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 1px 2px rgba(16, 36, 48, 0.04);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px 16px 48px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Yu Gothic UI", "Hiragino Kaku Gothic ProN", "Meiryo", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      color: #13222e;
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+
+    /* Mode Tabs */
+    .mode-tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 18px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--secondary-bg);
+      color: var(--secondary-text);
+      transition: background-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+    }
+
+    .tab-btn:hover {
+      background: var(--secondary-hover);
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .tab-btn.active:hover {
+      background: var(--primary-hover);
+    }
+
+    /* Settings Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 18px;
+    }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px 16px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .field label {
+      font-size: 13px;
+      font-weight: 700;
+      color: #243645;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .field label .hint {
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .field input[type="text"],
+    .field input[type="number"],
+    .field select {
+      width: 100%;
+      height: 40px;
+      padding: 0 12px;
+      border: 1px solid #cbd7df;
+      border-radius: var(--radius-md);
+      background: #ffffff;
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .field input[type="text"]:focus,
+    .field input[type="number"]:focus,
+    .field select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(0, 148, 133, 0.14);
+    }
+
+    .logo-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      height: 40px;
+    }
+
+    .logo-input-wrap input[type="file"] {
+      width: 100%;
+      min-width: 0;
+      font-size: 12.5px;
+      padding: 6px 8px;
+      border: 1px solid #cbd7df;
+      border-radius: var(--radius-sm);
+      background: #f8fbfc;
+      color: var(--text);
+    }
+
+    .icon-clear-btn {
+      flex-shrink: 0;
+      height: 32px;
+      padding: 0 8px;
+      border: 1px solid #cbd7df;
+      border-radius: 6px;
+      background: #ffffff;
+      color: var(--text-muted);
+      font-size: 12px;
+      cursor: pointer;
+      display: none;
+    }
+
+    .icon-clear-btn.visible {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .icon-clear-btn:hover {
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    /* Dropzone */
+    .dropzone {
+      border: 2px dashed var(--border-dashed);
+      border-radius: var(--radius-lg);
+      background: #fafcfd;
+      padding: 20px 22px;
+      text-align: center;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+      margin-bottom: 12px;
+    }
+
+    .dropzone:hover,
+    .dropzone.dragover {
+      background: #edf8f6;
+      border-color: var(--primary);
+    }
+
+    .dropzone-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #203240;
+      margin: 0 0 12px;
+    }
+
+    .dropzone-file-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #f3f6f8;
+      border: 1px solid #d6e0e6;
+      border-radius: 6px;
+      padding: 7px 10px;
+      text-align: left;
+    }
+
+    .fake-file-btn {
+      flex-shrink: 0;
+      background: #e9eef1;
+      border: 1px solid #9aa8b2;
+      border-radius: 4px;
+      padding: 4px 12px;
+      font-size: 13px;
+      color: #1f2e3a;
+      font-weight: 600;
+    }
+
+    .fake-file-name {
+      font-size: 13px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .helper-note {
+      margin: 0 0 18px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* Single Mode Cuts Grid */
+    .cuts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .cuts-grid.cols-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .cuts-grid:empty {
+      display: none;
+    }
+
+    .cut-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .cut-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14.5px;
+      font-weight: 800;
+      color: #172734;
+    }
+
+    .cut-dim {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .preview-stage {
+      background: var(--surface-soft);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 240px;
+      max-height: 360px;
+      overflow: hidden;
+      position: relative;
+      user-select: none;
+    }
+
+    .preview-stage canvas {
+      display: block;
+      max-width: 100%;
+      max-height: 340px;
+      width: auto;
+      height: auto;
+      border-radius: 4px;
+      box-shadow: 0 2px 8px rgba(16, 36, 48, 0.12);
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .preview-stage canvas:active {
+      cursor: grabbing;
+    }
+
+    .sliders {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .slider-row {
+      display: grid;
+      grid-template-columns: 78px 1fr 38px;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+      color: #3a4f5e;
+    }
+
+    .slider-row input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: #d5dfe5;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .slider-row input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px;
+      height: 15px;
+      border-radius: 3px;
+      background: #1f2d38;
+      border: none;
+      cursor: pointer;
+    }
+
+    .slider-row input[type="range"]::-moz-range-thumb {
+      width: 13px;
+      height: 15px;
+      border-radius: 3px;
+      background: #1f2d38;
+      border: none;
+      cursor: pointer;
+    }
+
+    .slider-val {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      color: #536877;
+      font-weight: 600;
+    }
+
+    .cut-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    /* Batch Mode List */
+    .batch-panel {
+      display: none;
+    }
+
+    .batch-panel.active {
+      display: block;
+    }
+
+    .single-panel.hidden {
+      display: none;
+    }
+
+    .batch-options-card {
+      padding: 16px 20px;
+      margin-bottom: 14px;
+      display: grid;
+      grid-template-columns: minmax(220px, 1fr) minmax(220px, 1fr);
+      align-items: end;
+      gap: 14px 20px;
+    }
+
+    .batch-checkbox-wrap {
+      display: flex;
+      align-items: center;
+      height: 40px;
+    }
+
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #243645;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .checkbox-label input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .batch-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+
+    .progress-wrap {
+      margin-bottom: 16px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: #dce4e9;
+      border-bottom: 2px solid #2b3a46;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      width: 0%;
+      height: 100%;
+      background: var(--primary);
+      transition: width 0.12s linear;
+    }
+
+    /* Buttons */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .btn {
+      appearance: none;
+      border: none;
+      border-radius: var(--radius-md);
+      padding: 11px 18px;
+      font-size: 14px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-primary:disabled {
+      background: var(--primary-disabled);
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: var(--secondary-bg);
+      color: var(--secondary-text);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--secondary-hover);
+    }
+
+    .btn-secondary:disabled {
+      color: #93a4b0;
+      cursor: not-allowed;
+    }
+
+    .btn-sm {
+      padding: 9px 14px;
+      font-size: 13px;
+      border-radius: var(--radius-sm);
+    }
+
+    /* Status Bar */
+    .status-bar {
+      background: #edf3f6;
+      border-radius: var(--radius-md);
+      padding: 13px 16px;
+      font-size: 13.5px;
+      color: #243847;
+      min-height: 46px;
+      display: flex;
+      align-items: center;
+    }
+
+    .status-bar.error {
+      background: #fdf0f0;
+      color: #a62626;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 860px) {
+      .settings-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .cuts-grid.cols-3 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 560px) {
+      body {
+        padding: 16px 12px 36px;
+      }
+      h1 {
+        font-size: 21px;
+      }
+      .settings-grid,
+      .cuts-grid,
+      .cuts-grid.cols-3,
+      .batch-options-card {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>AI Image Splitter + Catalog Creator</h1>
+      <p class="subtitle">生成AI・LM Studio不要。画像処理はすべてこの端末のブラウザ内で実行します（サーバー送信なし）。</p>
+    </header>
+
+    <div class="mode-tabs" role="tablist" aria-label="処理モード">
+      <button type="button" class="tab-btn active" id="tabSingle" role="tab" aria-selected="true">1枚を細かく調整</button>
+      <button type="button" class="tab-btn" id="tabBatch" role="tab" aria-selected="false">複数画像を一括処理</button>
+    </div>
+
+    <!-- Common Settings -->
+    <section class="card" aria-label="出力設定">
+      <div class="settings-grid">
+        <div class="field">
+          <label for="splitMode">分割方法</label>
+          <select id="splitMode">
+            <option value="v2x2">縦長2×2 → 9:16 ×4</option>
+            <option value="v3x3">縦長3×3 → 9:16 ×9</option>
+            <option value="h2x2">横長2×2 → 16:9 ×4</option>
+            <option value="h3x3">横長3×3 → 16:9 ×9</option>
+            <option value="s2x2">正方形2×2 → 1:1 ×4</option>
+            <option value="s3x3">正方形3×3 → 1:1 ×9</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="outputSize">出力サイズ</label>
+          <select id="outputSize"></select>
+        </div>
+
+        <div class="field">
+          <label for="trimPercent">境界の除去 <span class="hint">（各辺%）</span></label>
+          <input type="number" id="trimPercent" value="0.5" min="0" max="20" step="0.1" />
+        </div>
+
+        <div class="field">
+          <label for="fileNamePattern">ファイル名</label>
+          <select id="fileNamePattern">
+            <option value="orig_cut">元ファイル名_cut_01</option>
+            <option value="date_seq">日付_連番 (YYYYMMDD_001)</option>
+            <option value="seq_only">連番のみ (001)</option>
+            <option value="orig_date_seq">元ファイル名_日付_連番</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="dateStr">日付 <span class="hint">（連番用）</span></label>
+          <input type="text" id="dateStr" placeholder="YYYYMMDD" />
+        </div>
+
+        <div class="field">
+          <label for="startNum">開始番号 <span class="hint">（連番用）</span></label>
+          <input type="number" id="startNum" value="1" min="0" step="1" />
+        </div>
+
+        <div class="field">
+          <label for="logoInput">ロゴ画像 <span class="hint">（任意・PNG推奨）</span></label>
+          <div class="logo-input-wrap">
+            <input type="file" id="logoInput" accept="image/png,image/jpeg,image/webp,image/svg+xml" />
+            <button type="button" id="clearLogoBtn" class="icon-clear-btn" title="ロゴを解除">解除</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="logoWidthPct">ロゴ幅 <span class="hint">（画像幅%）</span></label>
+          <input type="number" id="logoWidthPct" value="22" min="5" max="80" step="1" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Single Image Mode -->
+    <section id="singlePanel" class="single-panel">
+      <div class="dropzone" id="singleDropzone" tabindex="0" role="button" aria-label="画像を1枚選択">
+        <p class="dropzone-title">画像を1枚ドラッグ＆ドロップ / クリックで選択（PNG・JPEG・WebP）</p>
+        <div class="dropzone-file-bar">
+          <span class="fake-file-btn">ファイルを選択</span>
+          <span class="fake-file-name" id="singleFileNameDisplay">選択されていません</span>
+        </div>
+        <input type="file" id="singleFileInput" class="sr-only" accept="image/png,image/jpeg,image/webp" />
+      </div>
+
+      <p class="helper-note">各コマの位置・拡大率を調整して保存。ロゴ指定があれば右下に合成されます（プレビュー画像をドラッグして位置調整も可能）。</p>
+
+      <div id="cutsGrid" class="cuts-grid"></div>
+
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="singleZipBtn" disabled>全部まとめてZIP保存</button>
+        <button type="button" class="btn btn-secondary" id="resetPosBtn" disabled>位置をリセット</button>
+      </div>
+    </section>
+
+    <!-- Batch Mode -->
+    <section id="batchPanel" class="batch-panel">
+      <div class="dropzone" id="batchDropzone" tabindex="0" role="button" aria-label="複数画像を選択">
+        <p class="dropzone-title">複数画像をドラッグ＆ドロップ / クリックで選択（最大100枚）</p>
+        <div class="dropzone-file-bar">
+          <span class="fake-file-btn">ファイルを選択</span>
+          <span class="fake-file-name" id="batchFileNameDisplay">選択されていません</span>
+        </div>
+        <input type="file" id="batchFileInput" class="sr-only" accept="image/png,image/jpeg,image/webp" multiple />
+      </div>
+
+      <div class="card batch-options-card">
+        <div class="field">
+          <label for="batchChunkSize">1回に処理する元画像</label>
+          <select id="batchChunkSize">
+            <option value="2">2枚（軽量）</option>
+            <option value="5" selected>5枚（推奨）</option>
+            <option value="10">10枚（高負荷）</option>
+            <option value="30">30枚（大容量・直接保存）</option>
+            <option value="100">100枚（全件・直接保存）</option>
+          </select>
+        </div>
+        <div class="batch-checkbox-wrap">
+          <label class="checkbox-label" for="dedupeExact">
+            <input type="checkbox" id="dedupeExact" checked />
+            <span>選択した画像の完全重複を除外</span>
+          </label>
+        </div>
+      </div>
+
+      <div id="batchSummary" class="batch-summary">
+        <span id="batchCountText">0枚選択 / 0枚確認済み（重複除外を含む）</span>
+      </div>
+
+      <div class="progress-wrap" id="batchProgressWrap">
+        <div class="progress-track">
+          <div class="progress-bar" id="batchProgressBar"></div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="batchZipBtn" disabled>一括処理してZIP保存</button>
+        <button type="button" class="btn btn-secondary" id="batchCancelBtn" disabled>処理を中断</button>
+        <button type="button" class="btn btn-secondary" id="batchClearBtn" disabled>選択をクリア</button>
+      </div>
+    </section>
+
+    <div id="statusBar" class="status-bar" role="status" aria-live="polite">
+      準備完了。分割方法を選んで画像を読み込んでください。
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ===== Configuration =====
+      const MAX_BATCH_FILES = 100;
+
+      const SPLIT_PRESETS = {
+        v2x2: { cols: 2, rows: 2, aspectW: 9, aspectH: 16, aspectKey: '9:16', label: '縦長2×2' },
+        v3x3: { cols: 3, rows: 3, aspectW: 9, aspectH: 16, aspectKey: '9:16', label: '縦長3×3' },
+        h2x2: { cols: 2, rows: 2, aspectW: 16, aspectH: 9, aspectKey: '16:9', label: '横長2×2' },
+        h3x3: { cols: 3, rows: 3, aspectW: 16, aspectH: 9, aspectKey: '16:9', label: '横長3×3' },
+        s2x2: { cols: 2, rows: 2, aspectW: 1, aspectH: 1, aspectKey: '1:1', label: '正方形2×2' },
+        s3x3: { cols: 3, rows: 3, aspectW: 1, aspectH: 1, aspectKey: '1:1', label: '正方形3×3' }
+      };
+
+      const SIZE_PRESETS = {
+        '9:16': [
+          { value: '1620x2880', label: '1620×2880（9:16）', w: 1620, h: 2880 },
+          { value: '1080x1920', label: '1080×1920（9:16）', w: 1080, h: 1920 },
+          { value: '720x1280', label: '720×1280（9:16）', w: 720, h: 1280 },
+          { value: 'native', label: '元画像の分割後サイズ（比率維持）', w: 0, h: 0 }
+        ],
+        '16:9': [
+          { value: '2880x1620', label: '2880×1620（16:9）', w: 2880, h: 1620 },
+          { value: '1920x1080', label: '1920×1080（16:9）', w: 1920, h: 1080 },
+          { value: '1280x720', label: '1280×720（16:9）', w: 1280, h: 720 },
+          { value: 'native', label: '元画像の分割後サイズ（比率維持）', w: 0, h: 0 }
+        ],
+        '1:1': [
+          { value: '2048x2048', label: '2048×2048（1:1）', w: 2048, h: 2048 },
+          { value: '1080x1080', label: '1080×1080（1:1）', w: 1080, h: 1080 },
+          { value: '720x720', label: '720×720（1:1）', w: 720, h: 720 },
+          { value: 'native', label: '元画像の分割後サイズ（比率維持）', w: 0, h: 0 }
+        ]
+      };
+
+      // ===== Pure-JS ZIP Builder (Store method 0, UTF-8 filenames, CRC32) =====
+      // PNG files are already DEFLATE-compressed, so Store mode is ultra-fast & memory-safe for up to 900 images.
+      const CRC_TABLE = (() => {
+        const table = new Uint32Array(256);
+        for (let i = 0; i < 256; i++) {
+          let c = i;
+          for (let k = 0; k < 8; k++) {
+            c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+          }
+          table[i] = c >>> 0;
+        }
+        return table;
+      })();
+
+      function crc32(bytes) {
+        let crc = 0xffffffff;
+        for (let i = 0; i < bytes.length; i++) {
+          crc = CRC_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+        }
+        return (crc ^ 0xffffffff) >>> 0;
+      }
+
+      class SimpleZipBuilder {
+        constructor() {
+          this.parts = [];
+          this.centralEntries = [];
+          this.offset = 0;
+          this.encoder = new TextEncoder();
+          const now = new Date();
+          this.dosTime =
+            ((now.getHours() & 0x1f) << 11) |
+            ((now.getMinutes() & 0x3f) << 5) |
+            ((now.getSeconds() >> 1) & 0x1f);
+          this.dosDate =
+            (((Math.max(1980, now.getFullYear()) - 1980) & 0x7f) << 9) |
+            (((now.getMonth() + 1) & 0x0f) << 5) |
+            (now.getDate() & 0x1f);
+        }
+
+        addFile(filename, dataUint8) {
+          const nameBytes = this.encoder.encode(filename);
+          const crc = crc32(dataUint8);
+          const size = dataUint8.length;
+
+          // Local file header (30 bytes + filename)
+          const localHeader = new Uint8Array(30 + nameBytes.length);
+          const lv = new DataView(localHeader.buffer);
+          lv.setUint32(0, 0x04034b50, true); // signature
+          lv.setUint16(4, 20, true);         // version needed
+          lv.setUint16(6, 0x0800, true);     // UTF-8 flag
+          lv.setUint16(8, 0, true);          // compression: Store
+          lv.setUint16(10, this.dosTime, true);
+          lv.setUint16(12, this.dosDate, true);
+          lv.setUint32(14, crc, true);
+          lv.setUint32(18, size, true);
+          lv.setUint32(22, size, true);
+          lv.setUint16(26, nameBytes.length, true);
+          lv.setUint16(28, 0, true);         // extra length
+          localHeader.set(nameBytes, 30);
+
+          const entryOffset = this.offset;
+          this.parts.push(localHeader, dataUint8);
+          this.offset += localHeader.length + size;
+
+          // Central directory header (46 bytes + filename)
+          const centralHeader = new Uint8Array(46 + nameBytes.length);
+          const cv = new DataView(centralHeader.buffer);
+          cv.setUint32(0, 0x02014b50, true);
+          cv.setUint16(4, 20, true);         // version made by
+          cv.setUint16(6, 20, true);         // version needed
+          cv.setUint16(8, 0x0800, true);     // UTF-8 flag
+          cv.setUint16(10, 0, true);         // compression: Store
+          cv.setUint16(12, this.dosTime, true);
+          cv.setUint16(14, this.dosDate, true);
+          cv.setUint32(16, crc, true);
+          cv.setUint32(20, size, true);
+          cv.setUint32(24, size, true);
+          cv.setUint16(28, nameBytes.length, true);
+          cv.setUint16(30, 0, true);         // extra len
+          cv.setUint16(32, 0, true);         // comment len
+          cv.setUint16(34, 0, true);         // disk number
+          cv.setUint16(36, 0, true);         // internal attr
+          cv.setUint32(38, 0, true);         // external attr
+          cv.setUint32(42, entryOffset, true);
+          centralHeader.set(nameBytes, 46);
+
+          this.centralEntries.push(centralHeader);
+        }
+
+        buildBlob() {
+          let centralSize = 0;
+          for (const entry of this.centralEntries) {
+            this.parts.push(entry);
+            centralSize += entry.length;
+          }
+
+          const eocd = new Uint8Array(22);
+          const ev = new DataView(eocd.buffer);
+          ev.setUint32(0, 0x06054b50, true);
+          ev.setUint16(4, 0, true);
+          ev.setUint16(6, 0, true);
+          ev.setUint16(8, this.centralEntries.length, true);
+          ev.setUint16(10, this.centralEntries.length, true);
+          ev.setUint32(12, centralSize, true);
+          ev.setUint32(16, this.offset, true);
+          ev.setUint16(20, 0, true);
+          this.parts.push(eocd);
+
+          return new Blob(this.parts, { type: 'application/zip' });
+        }
+      }
+
+      // ===== DOM References =====
+      const tabSingle = document.getElementById('tabSingle');
+      const tabBatch = document.getElementById('tabBatch');
+      const singlePanel = document.getElementById('singlePanel');
+      const batchPanel = document.getElementById('batchPanel');
+
+      const splitModeEl = document.getElementById('splitMode');
+      const outputSizeEl = document.getElementById('outputSize');
+      const trimPercentEl = document.getElementById('trimPercent');
+      const fileNamePatternEl = document.getElementById('fileNamePattern');
+      const dateStrEl = document.getElementById('dateStr');
+      const startNumEl = document.getElementById('startNum');
+      const logoInputEl = document.getElementById('logoInput');
+      const clearLogoBtn = document.getElementById('clearLogoBtn');
+      const logoWidthPctEl = document.getElementById('logoWidthPct');
+
+      const singleDropzone = document.getElementById('singleDropzone');
+      const singleFileInput = document.getElementById('singleFileInput');
+      const singleFileNameDisplay = document.getElementById('singleFileNameDisplay');
+      const cutsGrid = document.getElementById('cutsGrid');
+      const singleZipBtn = document.getElementById('singleZipBtn');
+      const resetPosBtn = document.getElementById('resetPosBtn');
+
+      const batchChunkSizeEl = document.getElementById('batchChunkSize');
+      const dedupeExactEl = document.getElementById('dedupeExact');
+      const batchDropzone = document.getElementById('batchDropzone');
+      const batchFileInput = document.getElementById('batchFileInput');
+      const batchFileNameDisplay = document.getElementById('batchFileNameDisplay');
+      const batchSummary = document.getElementById('batchSummary');
+      const batchCountText = document.getElementById('batchCountText');
+      const batchProgressWrap = document.getElementById('batchProgressWrap');
+      const batchProgressBar = document.getElementById('batchProgressBar');
+      const batchZipBtn = document.getElementById('batchZipBtn');
+      const batchCancelBtn = document.getElementById('batchCancelBtn');
+      const batchClearBtn = document.getElementById('batchClearBtn');
+
+      const statusBar = document.getElementById('statusBar');
+
+      // ===== Application State =====
+      const state = {
+        mode: 'single', // 'single' | 'batch'
+        singleImage: null, // HTMLImageElement
+        singleFileName: '',
+        cuts: [], // [{ posX: 50, posY: 50, zoom: 100, canvas: HTMLCanvasElement, ... }]
+        logoImage: null,
+        batchFiles: [], // [{ id, file, hash }]
+        batchTotalSelected: 0,
+        batchProcessedCount: 0,
+        batchDupExcludedCount: 0,
+        batchSeqOffset: 0,
+        batchPartNumber: 0,
+        cancelRequested: false,
+        isProcessing: false
+      };
+
+      // ===== Utilities =====
+      function getTodayYYYYMMDD() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}${m}${day}`;
+      }
+
+      function setStatus(message, isError = false) {
+        statusBar.textContent = message;
+        statusBar.classList.toggle('error', isError);
+      }
+
+      function stripExtension(name) {
+        return name.replace(/\.[^.]+$/, '');
+      }
+
+      function sanitizeFileName(name) {
+        return name.replace(/[\\/:*?"<>|]/g, '_').trim() || 'image';
+      }
+
+      function getCurrentPreset() {
+        return SPLIT_PRESETS[splitModeEl.value] || SPLIT_PRESETS.v2x2;
+      }
+
+      function getTrimPercent() {
+        const val = parseFloat(trimPercentEl.value);
+        if (Number.isNaN(val)) return 0;
+        return Math.min(20, Math.max(0, val));
+      }
+
+      function getLogoWidthPct() {
+        const val = parseFloat(logoWidthPctEl.value);
+        if (Number.isNaN(val)) return 22;
+        return Math.min(80, Math.max(5, val));
+      }
+
+      function getOutputDimensions(usableW, usableH, preset) {
+        const selectedVal = outputSizeEl.value;
+        const sizeList = SIZE_PRESETS[preset.aspectKey];
+        const found = sizeList.find(s => s.value === selectedVal) || sizeList[0];
+
+        if (found.w > 0 && found.h > 0) {
+          return { outW: found.w, outH: found.h };
+        }
+
+        // Native split size maintaining target aspect ratio
+        const targetRatio = preset.aspectW / preset.aspectH;
+        const cellRatio = usableW / usableH;
+        let outW, outH;
+        if (cellRatio > targetRatio) {
+          outH = Math.max(1, Math.round(usableH));
+          outW = Math.max(1, Math.round(usableH * targetRatio));
+        } else {
+          outW = Math.max(1, Math.round(usableW));
+          outH = Math.max(1, Math.round(usableW / targetRatio));
+        }
+        return { outW, outH };
+      }
+
+      function buildOutputFileName(origFileName, cutIndexZeroBased, globalSeqNumber) {
+        const pattern = fileNamePatternEl.value;
+        const baseName = sanitizeFileName(stripExtension(origFileName));
+        const cutNum2 = String(cutIndexZeroBased + 1).padStart(2, '0');
+        const datePart = sanitizeFileName(dateStrEl.value || getTodayYYYYMMDD());
+        const seqPad = String(globalSeqNumber).padStart(3, '0');
+
+        switch (pattern) {
+          case 'date_seq':
+            return `${datePart}_${seqPad}.png`;
+          case 'seq_only':
+            return `${seqPad}.png`;
+          case 'orig_date_seq':
+            return `${baseName}_${datePart}_${seqPad}.png`;
+          case 'orig_cut':
+          default:
+            return `${baseName}_cut_${cutNum2}.png`;
+        }
+      }
+
+      function loadImageFromFile(file) {
+        return new Promise((resolve, reject) => {
+          const url = URL.createObjectURL(file);
+          const img = new Image();
+          img.onload = () => {
+            URL.revokeObjectURL(url);
+            resolve(img);
+          };
+          img.onerror = () => {
+            URL.revokeObjectURL(url);
+            reject(new Error(`画像を読み込めませんでした: ${file.name}`));
+          };
+          img.src = url;
+        });
+      }
+
+      function canvasToPngBlob(canvas) {
+        return new Promise((resolve, reject) => {
+          canvas.toBlob(blob => {
+            if (blob) resolve(blob);
+            else reject(new Error('PNG生成に失敗しました。'));
+          }, 'image/png');
+        });
+      }
+
+      function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+      }
+
+      function yieldToUI() {
+        return new Promise(resolve => setTimeout(resolve, 0));
+      }
+
+      // ===== Core Rendering Engine =====
+      /**
+       * Draws a single cell onto targetCanvas with border trimming, aspect-ratio cover fit,
+       * zoom, pan (posX/posY in 0..100), and optional bottom-right logo compositing.
+       */
+      function renderCutToCanvas(img, cellIndex, cutSettings, targetCanvas, previewMaxSide = 0) {
+        const preset = getCurrentPreset();
+        const col = cellIndex % preset.cols;
+        const row = Math.floor(cellIndex / preset.cols);
+
+        const cellW = img.naturalWidth / preset.cols;
+        const cellH = img.naturalHeight / preset.rows;
+        const cellX = col * cellW;
+        const cellY = row * cellH;
+
+        const trimPct = getTrimPercent() / 100;
+        const trimX = cellW * trimPct;
+        const trimY = cellH * trimPct;
+        const usableX = cellX + trimX;
+        const usableY = cellY + trimY;
+        const usableW = Math.max(1, cellW - trimX * 2);
+        const usableH = Math.max(1, cellH - trimY * 2);
+
+        const { outW, outH } = getOutputDimensions(usableW, usableH, preset);
+
+        let drawW = outW;
+        let drawH = outH;
+        if (previewMaxSide > 0) {
+          const scale = Math.min(1, previewMaxSide / Math.max(outW, outH));
+          drawW = Math.max(1, Math.round(outW * scale));
+          drawH = Math.max(1, Math.round(outH * scale));
+        }
+
+        if (targetCanvas.width !== drawW || targetCanvas.height !== drawH) {
+          targetCanvas.width = drawW;
+          targetCanvas.height = drawH;
+        }
+
+        const ctx = targetCanvas.getContext('2d');
+        ctx.clearRect(0, 0, drawW, drawH);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+
+        const outRatio = outW / outH;
+        const usableRatio = usableW / usableH;
+
+        let baseCropW, baseCropH;
+        if (usableRatio > outRatio) {
+          baseCropH = usableH;
+          baseCropW = usableH * outRatio;
+        } else {
+          baseCropW = usableW;
+          baseCropH = usableW / outRatio;
+        }
+
+        const zoom = Math.max(1, (cutSettings.zoom || 100) / 100);
+        const cropW = baseCropW / zoom;
+        const cropH = baseCropH / zoom;
+
+        const maxPanX = Math.max(0, usableW - cropW);
+        const maxPanY = Math.max(0, usableH - cropH);
+
+        const posX = Math.min(100, Math.max(0, cutSettings.posX ?? 50)) / 100;
+        const posY = Math.min(100, Math.max(0, cutSettings.posY ?? 50)) / 100;
+
+        const sx = usableX + maxPanX * posX;
+        const sy = usableY + maxPanY * posY;
+
+        ctx.drawImage(img, sx, sy, cropW, cropH, 0, 0, drawW, drawH);
+
+        // Composite optional logo at bottom-right
+        if (state.logoImage) {
+          const logoW = drawW * (getLogoWidthPct() / 100);
+          const logoAspect = state.logoImage.naturalHeight / state.logoImage.naturalWidth;
+          const logoH = logoW * logoAspect;
+          const margin = Math.round(drawW * 0.03);
+          const lx = drawW - logoW - margin;
+          const ly = drawH - logoH - margin;
+          ctx.drawImage(state.logoImage, lx, ly, logoW, logoH);
+        }
+
+        return { outW, outH };
+      }
+
+      // ===== Output Size Dropdown Sync =====
+      function populateOutputSizes() {
+        const preset = getCurrentPreset();
+        const options = SIZE_PRESETS[preset.aspectKey];
+        const prevValue = outputSizeEl.value;
+        outputSizeEl.innerHTML = '';
+
+        for (const opt of options) {
+          const el = document.createElement('option');
+          el.value = opt.value;
+          el.textContent = opt.label;
+          outputSizeEl.appendChild(el);
+        }
+
+        if (options.some(o => o.value === prevValue)) {
+          outputSizeEl.value = prevValue;
+        } else {
+          outputSizeEl.value = options[0].value;
+        }
+      }
+
+      // ===== Single Mode UI =====
+      function buildCutCards() {
+        cutsGrid.innerHTML = '';
+        state.cuts = [];
+
+        if (!state.singleImage) {
+          singleZipBtn.disabled = true;
+          resetPosBtn.disabled = true;
+          return;
+        }
+
+        const preset = getCurrentPreset();
+        const totalCuts = preset.cols * preset.rows;
+        cutsGrid.classList.toggle('cols-3', preset.cols === 3);
+
+        for (let i = 0; i < totalCuts; i++) {
+          const cutState = {
+            index: i,
+            posX: 50,
+            posY: 50,
+            zoom: 100,
+            canvas: null,
+            dimEl: null,
+            xInput: null,
+            yInput: null,
+            zInput: null,
+            xVal: null,
+            yVal: null,
+            zVal: null
+          };
+
+          const card = document.createElement('div');
+          card.className = 'cut-card';
+
+          const header = document.createElement('div');
+          header.className = 'cut-header';
+          const titleSpan = document.createElement('span');
+          titleSpan.textContent = `CUT ${String(i + 1).padStart(2, '0')}`;
+          const dimSpan = document.createElement('span');
+          dimSpan.className = 'cut-dim';
+          header.append(titleSpan, dimSpan);
+
+          const stage = document.createElement('div');
+          stage.className = 'preview-stage';
+          const canvas = document.createElement('canvas');
+          stage.appendChild(canvas);
+
+          const sliders = document.createElement('div');
+          sliders.className = 'sliders';
+
+          const xRow = createSliderRow('左右の位置', 0, 100, 50, val => {
+            cutState.posX = val;
+            renderSingleCut(cutState);
+          });
+          const yRow = createSliderRow('上下の位置', 0, 100, 50, val => {
+            cutState.posY = val;
+            renderSingleCut(cutState);
+          });
+          const zRow = createSliderRow('拡大率', 100, 250, 100, val => {
+            cutState.zoom = val;
+            renderSingleCut(cutState);
+          });
+
+          sliders.append(xRow.row, yRow.row, zRow.row);
+
+          const actions = document.createElement('div');
+          actions.className = 'cut-actions';
+          const saveBtn = document.createElement('button');
+          saveBtn.type = 'button';
+          saveBtn.className = 'btn btn-secondary btn-sm';
+          saveBtn.textContent = 'この画像をPNG保存';
+          saveBtn.addEventListener('click', () => saveSingleCutPng(cutState));
+          actions.appendChild(saveBtn);
+
+          card.append(header, stage, sliders, actions);
+          cutsGrid.appendChild(card);
+
+          cutState.canvas = canvas;
+          cutState.dimEl = dimSpan;
+          cutState.xInput = xRow.input;
+          cutState.yInput = yRow.input;
+          cutState.zInput = zRow.input;
+          cutState.xVal = xRow.valEl;
+          cutState.yVal = yRow.valEl;
+          cutState.zVal = zRow.valEl;
+
+          attachCanvasDrag(canvas, cutState);
+          state.cuts.push(cutState);
+          renderSingleCut(cutState);
+        }
+
+        singleZipBtn.disabled = false;
+        resetPosBtn.disabled = false;
+      }
+
+      function createSliderRow(labelText, min, max, initial, onChange) {
+        const row = document.createElement('div');
+        row.className = 'slider-row';
+
+        const label = document.createElement('span');
+        label.textContent = labelText;
+
+        const input = document.createElement('input');
+        input.type = 'range';
+        input.min = String(min);
+        input.max = String(max);
+        input.step = '1';
+        input.value = String(initial);
+
+        const valEl = document.createElement('span');
+        valEl.className = 'slider-val';
+        valEl.textContent = String(initial);
+
+        input.addEventListener('input', () => {
+          const v = Number(input.value);
+          valEl.textContent = String(v);
+          onChange(v);
+        });
+
+        row.append(label, input, valEl);
+        return { row, input, valEl };
+      }
+
+      function attachCanvasDrag(canvas, cutState) {
+        let dragging = false;
+        let lastX = 0;
+        let lastY = 0;
+
+        canvas.addEventListener('pointerdown', e => {
+          dragging = true;
+          lastX = e.clientX;
+          lastY = e.clientY;
+          canvas.setPointerCapture(e.pointerId);
+        });
+
+        canvas.addEventListener('pointermove', e => {
+          if (!dragging) return;
+          const dx = e.clientX - lastX;
+          const dy = e.clientY - lastY;
+          lastX = e.clientX;
+          lastY = e.clientY;
+
+          // Dragging right moves image right -> crop window moves left (posX decreases)
+          const sensitivity = 0.45;
+          cutState.posX = Math.round(Math.min(100, Math.max(0, cutState.posX - dx * sensitivity)));
+          cutState.posY = Math.round(Math.min(100, Math.max(0, cutState.posY - dy * sensitivity)));
+
+          cutState.xInput.value = String(cutState.posX);
+          cutState.xVal.textContent = String(cutState.posX);
+          cutState.yInput.value = String(cutState.posY);
+          cutState.yVal.textContent = String(cutState.posY);
+          renderSingleCut(cutState);
+        });
+
+        const stopDrag = e => {
+          if (!dragging) return;
+          dragging = false;
+          if (canvas.hasPointerCapture(e.pointerId)) {
+            canvas.releasePointerCapture(e.pointerId);
+          }
+        };
+        canvas.addEventListener('pointerup', stopDrag);
+        canvas.addEventListener('pointercancel', stopDrag);
+      }
+
+      function renderSingleCut(cutState) {
+        if (!state.singleImage || !cutState.canvas) return;
+        const { outW, outH } = renderCutToCanvas(state.singleImage, cutState.index, cutState, cutState.canvas, 680);
+        cutState.dimEl.textContent = `${outW}×${outH}`;
+      }
+
+      function rerenderAllSingleCuts() {
+        for (const cut of state.cuts) {
+          renderSingleCut(cut);
+        }
+      }
+
+      async function saveSingleCutPng(cutState) {
+        if (!state.singleImage || state.isProcessing) return;
+        try {
+          const exportCanvas = document.createElement('canvas');
+          renderCutToCanvas(state.singleImage, cutState.index, cutState, exportCanvas, 0);
+          const blob = await canvasToPngBlob(exportCanvas);
+          const startNum = Math.max(0, parseInt(startNumEl.value, 10) || 1);
+          const filename = buildOutputFileName(state.singleFileName, cutState.index, startNum + cutState.index);
+          triggerDownload(blob, filename);
+          setStatus(`${filename} を保存しました。`);
+        } catch (err) {
+          setStatus(err.message || 'PNG保存中にエラーが発生しました。', true);
+        }
+      }
+
+      async function saveSingleAllZip() {
+        if (!state.singleImage || state.isProcessing) return;
+        state.isProcessing = true;
+        singleZipBtn.disabled = true;
+        resetPosBtn.disabled = true;
+
+        try {
+          const zip = new SimpleZipBuilder();
+          const exportCanvas = document.createElement('canvas');
+          const startNum = Math.max(0, parseInt(startNumEl.value, 10) || 1);
+          const usedNames = new Set();
+
+          for (let i = 0; i < state.cuts.length; i++) {
+            setStatus(`ZIPを作成中... (${i + 1} / ${state.cuts.length})`);
+            await yieldToUI();
+
+            renderCutToCanvas(state.singleImage, i, state.cuts[i], exportCanvas, 0);
+            const blob = await canvasToPngBlob(exportCanvas);
+            const bytes = new Uint8Array(await blob.arrayBuffer());
+
+            let fname = buildOutputFileName(state.singleFileName, i, startNum + i);
+            fname = ensureUniqueName(fname, usedNames);
+            zip.addFile(fname, bytes);
+          }
+
+          const zipBlob = zip.buildBlob();
+          const base = sanitizeFileName(stripExtension(state.singleFileName));
+          const zipName = `${base}_split_${state.cuts.length}cuts.zip`;
+          triggerDownload(zipBlob, zipName);
+          setStatus(`${zipName}（${state.cuts.length}枚）を保存しました。`);
+        } catch (err) {
+          setStatus(err.message || 'ZIP作成中にエラーが発生しました。', true);
+        } finally {
+          state.isProcessing = false;
+          singleZipBtn.disabled = !state.singleImage;
+          resetPosBtn.disabled = !state.singleImage;
+        }
+      }
+
+      function ensureUniqueName(name, usedSet) {
+        if (!usedSet.has(name)) {
+          usedSet.add(name);
+          return name;
+        }
+        const dotIdx = name.lastIndexOf('.');
+        const stem = dotIdx >= 0 ? name.slice(0, dotIdx) : name;
+        const ext = dotIdx >= 0 ? name.slice(dotIdx) : '';
+        let n = 2;
+        while (usedSet.has(`${stem}_${n}${ext}`)) {
+          n++;
+        }
+        const unique = `${stem}_${n}${ext}`;
+        usedSet.add(unique);
+        return unique;
+      }
+
+      function resetAllPositions() {
+        for (const cut of state.cuts) {
+          cut.posX = 50;
+          cut.posY = 50;
+          cut.zoom = 100;
+          cut.xInput.value = '50';
+          cut.xVal.textContent = '50';
+          cut.yInput.value = '50';
+          cut.yVal.textContent = '50';
+          cut.zInput.value = '100';
+          cut.zVal.textContent = '100';
+          renderSingleCut(cut);
+        }
+        setStatus('すべてのコマの位置・拡大率をリセットしました。');
+      }
+
+      async function handleSingleFile(file) {
+        if (!file) return;
+        if (!file.type.startsWith('image/')) {
+          setStatus('PNG・JPEG・WebP形式の画像ファイルを選択してください。', true);
+          return;
+        }
+        try {
+          const img = await loadImageFromFile(file);
+          state.singleImage = img;
+          state.singleFileName = file.name;
+          singleFileNameDisplay.textContent = `${file.name}（${img.naturalWidth}×${img.naturalHeight}）`;
+          buildCutCards();
+          const preset = getCurrentPreset();
+          const count = preset.cols * preset.rows;
+          setStatus(`${file.name} を読み込みました。${count}枚を調整できます。`);
+        } catch (err) {
+          setStatus(err.message, true);
+        }
+      }
+
+      // ===== Batch Mode UI =====
+      async function computeFileHash(file) {
+        const buf = await file.arrayBuffer();
+        const bytes = new Uint8Array(buf);
+        if (window.crypto && window.crypto.subtle && typeof window.crypto.subtle.digest === 'function') {
+          try {
+            const digest = await window.crypto.subtle.digest('SHA-256', buf);
+            return Array.from(new Uint8Array(digest))
+              .map(b => b.toString(16).padStart(2, '0'))
+              .join('');
+          } catch {
+            // Fall back below (e.g. non-secure context)
+          }
+        }
+        // Fallback: byte length + CRC32 + two independent 32-bit FNV-1a hashes
+        const c = crc32(bytes).toString(16).padStart(8, '0');
+        let h1 = 0x811c9dc5;
+        let h2 = 0x01000193;
+        for (let i = 0; i < bytes.length; i++) {
+          h1 ^= bytes[i];
+          h1 = Math.imul(h1, 0x01000193) >>> 0;
+          h2 ^= bytes[i] ^ (i & 0xff);
+          h2 = Math.imul(h2, 0x85ebca6b) >>> 0;
+        }
+        return `${bytes.length}_${c}_${h1.toString(16).padStart(8, '0')}_${h2.toString(16).padStart(8, '0')}`;
+      }
+
+      async function ensureItemHash(item) {
+        if (!item.hash) {
+          item.hash = await computeFileHash(item.file);
+        }
+        return item.hash;
+      }
+
+      function updateBatchUI() {
+        const count = state.batchFiles.length;
+        const processed = state.batchProcessedCount;
+        const remaining = Math.max(0, count - processed);
+        const chunkSize = Math.max(1, parseInt(batchChunkSizeEl.value, 10) || 5);
+        const nextCount = Math.min(chunkSize, remaining);
+        const confirmed = processed + state.batchDupExcludedCount;
+
+        batchFileNameDisplay.textContent = count > 0
+          ? `${count}枚の画像を選択中（最大${MAX_BATCH_FILES}枚）`
+          : '選択されていません';
+
+        batchCountText.textContent = `${state.batchTotalSelected}枚選択 / ${confirmed}枚確認済み（重複除外を含む）`;
+
+        if (count === 0) {
+          batchZipBtn.textContent = '一括処理してZIP保存';
+          batchZipBtn.disabled = true;
+          batchProgressBar.style.width = '0%';
+        } else if (remaining === 0) {
+          batchZipBtn.textContent = 'すべて処理済み';
+          batchZipBtn.disabled = true;
+          batchProgressBar.style.width = '100%';
+        } else {
+          batchZipBtn.textContent = `次の${nextCount}枚を処理してZIP保存`;
+          batchZipBtn.disabled = state.isProcessing;
+          if (!state.isProcessing) {
+            const overallPct = Math.round((processed / count) * 100);
+            batchProgressBar.style.width = `${overallPct}%`;
+          }
+        }
+
+        batchCancelBtn.disabled = !state.isProcessing;
+        batchClearBtn.disabled = (count === 0 && state.batchTotalSelected === 0) || state.isProcessing;
+      }
+
+      async function handleBatchFiles(fileList) {
+        if (state.isProcessing) return;
+        const files = Array.from(fileList).filter(f => f.type.startsWith('image/'));
+        if (files.length === 0) {
+          setStatus('PNG・JPEG・WebP形式の画像ファイルを選択してください。', true);
+          return;
+        }
+
+        if (state.batchFiles.length >= MAX_BATCH_FILES) {
+          setStatus(`最大${MAX_BATCH_FILES}枚まで登録できます。「選択をクリア」してから再度選択してください。`, true);
+          return;
+        }
+
+        const dedupe = dedupeExactEl.checked;
+        const existingHashes = new Set();
+
+        if (dedupe) {
+          setStatus('重複チェック中...');
+          await yieldToUI();
+          for (const item of state.batchFiles) {
+            existingHashes.add(await ensureItemHash(item));
+          }
+        }
+
+        let addedCount = 0;
+        let dupCount = 0;
+        let limitSkipped = 0;
+
+        for (const file of files) {
+          let hash = null;
+          if (dedupe) {
+            hash = await computeFileHash(file);
+            if (existingHashes.has(hash)) {
+              dupCount++;
+              continue;
+            }
+          }
+
+          if (state.batchFiles.length >= MAX_BATCH_FILES) {
+            limitSkipped++;
+            continue;
+          }
+
+          if (hash) {
+            existingHashes.add(hash);
+          }
+
+          state.batchFiles.push({
+            id: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+            file,
+            hash
+          });
+          addedCount++;
+        }
+
+        state.batchTotalSelected += addedCount + dupCount;
+        state.batchDupExcludedCount += dupCount;
+
+        batchFileInput.value = '';
+        updateBatchUI();
+        const preset = getCurrentPreset();
+        const totalOut = state.batchFiles.length * preset.cols * preset.rows;
+
+        const notes = [];
+        if (dupCount > 0) notes.push(`完全重複 ${dupCount}枚を除外`);
+        if (limitSkipped > 0) notes.push(`上限${MAX_BATCH_FILES}枚のため ${limitSkipped}枚をスキップ`);
+        const noteStr = notes.length > 0 ? `（${notes.join('・')}）` : '';
+
+        if (addedCount === 0 && dupCount > 0) {
+          setStatus(`選択された画像はすべて完全重複していたため除外しました（${dupCount}枚）。現在 ${state.batchFiles.length}枚。`);
+        } else {
+          setStatus(`${addedCount}枚を追加しました${noteStr}。現在 ${state.batchFiles.length}枚（合計 ${totalOut}枚出力予定）。`);
+        }
+      }
+
+      async function deduplicateExistingBatch() {
+        if (state.isProcessing || state.batchFiles.length <= 1) return;
+        setStatus('登録済み画像の重複チェック中...');
+        await yieldToUI();
+
+        const seen = new Set();
+        const unique = [];
+        let removed = 0;
+        let removedBeforeProcessed = 0;
+
+        for (let i = 0; i < state.batchFiles.length; i++) {
+          const item = state.batchFiles[i];
+          const hash = await ensureItemHash(item);
+          if (seen.has(hash)) {
+            removed++;
+            if (i < state.batchProcessedCount) {
+              removedBeforeProcessed++;
+            }
+          } else {
+            seen.add(hash);
+            unique.push(item);
+          }
+        }
+
+        if (removed > 0) {
+          state.batchFiles = unique;
+          state.batchProcessedCount = Math.max(0, state.batchProcessedCount - removedBeforeProcessed);
+          state.batchDupExcludedCount += removed;
+          updateBatchUI();
+          setStatus(`登録済み画像から完全重複 ${removed}枚を除外しました（残り ${state.batchFiles.length}枚）。`);
+        } else {
+          setStatus(`重複チェック完了：完全重複はありませんでした（現在 ${state.batchFiles.length}枚）。`);
+        }
+      }
+
+      function clearBatchFiles() {
+        if (state.isProcessing) return;
+        state.batchFiles = [];
+        state.batchTotalSelected = 0;
+        state.batchProcessedCount = 0;
+        state.batchDupExcludedCount = 0;
+        state.batchSeqOffset = 0;
+        state.batchPartNumber = 0;
+        batchFileInput.value = '';
+        updateBatchUI();
+        setStatus('選択をクリアしました。');
+      }
+
+      async function runBatchZip() {
+        const remaining = state.batchFiles.length - state.batchProcessedCount;
+        if (remaining <= 0 || state.isProcessing) return;
+
+        const chunkSize = Math.max(1, parseInt(batchChunkSizeEl.value, 10) || 5);
+        const startIdx = state.batchProcessedCount;
+        const endIdx = Math.min(state.batchFiles.length, startIdx + chunkSize);
+        const chunkItems = state.batchFiles.slice(startIdx, endIdx);
+
+        state.isProcessing = true;
+        state.cancelRequested = false;
+        batchZipBtn.disabled = true;
+        batchClearBtn.disabled = true;
+        batchCancelBtn.disabled = false;
+        batchChunkSizeEl.disabled = true;
+        dedupeExactEl.disabled = true;
+        batchProgressBar.style.width = '0%';
+
+        try {
+          const preset = getCurrentPreset();
+          const cutsPerImage = preset.cols * preset.rows;
+          const totalCuts = chunkItems.length * cutsPerImage;
+          const startNum = Math.max(0, parseInt(startNumEl.value, 10) || 1);
+          const defaultCut = { posX: 50, posY: 50, zoom: 100 };
+
+          const zip = new SimpleZipBuilder();
+          const exportCanvas = document.createElement('canvas');
+          const usedNames = new Set();
+          let processedCuts = 0;
+
+          for (let fIdx = 0; fIdx < chunkItems.length; fIdx++) {
+            if (state.cancelRequested) {
+              setStatus('処理を中断しました。');
+              return;
+            }
+
+            const item = chunkItems[fIdx];
+            const img = await loadImageFromFile(item.file);
+
+            for (let c = 0; c < cutsPerImage; c++) {
+              if (state.cancelRequested) {
+                setStatus('処理を中断しました。');
+                return;
+              }
+
+              renderCutToCanvas(img, c, defaultCut, exportCanvas, 0);
+              const blob = await canvasToPngBlob(exportCanvas);
+              const bytes = new Uint8Array(await blob.arrayBuffer());
+
+              const seqNum = startNum + state.batchSeqOffset + processedCuts;
+              let fname = buildOutputFileName(item.file.name, c, seqNum);
+              fname = ensureUniqueName(fname, usedNames);
+              zip.addFile(fname, bytes);
+
+              processedCuts++;
+              const pct = Math.round((processedCuts / totalCuts) * 100);
+              batchProgressBar.style.width = `${pct}%`;
+              setStatus(`一括処理中... 元画像 ${fIdx + 1}/${chunkItems.length}（${processedCuts}/${totalCuts}枚・${pct}%）`);
+              await yieldToUI();
+            }
+          }
+
+          if (state.cancelRequested) {
+            setStatus('処理を中断しました。');
+            return;
+          }
+
+          setStatus('ZIPファイルを生成中...');
+          await yieldToUI();
+
+          const zipBlob = zip.buildBlob();
+          state.batchPartNumber += 1;
+          state.batchProcessedCount = endIdx;
+          state.batchSeqOffset += processedCuts;
+
+          const datePart = sanitizeFileName(dateStrEl.value || getTodayYYYYMMDD());
+          const isSingleBatchAll = startIdx === 0 && endIdx === state.batchFiles.length;
+          const zipName = isSingleBatchAll
+            ? `split_batch_${datePart}_${totalCuts}images.zip`
+            : `split_batch_${datePart}_part${state.batchPartNumber}_${totalCuts}images.zip`;
+          triggerDownload(zipBlob, zipName);
+
+          const leftAfter = state.batchFiles.length - state.batchProcessedCount;
+          if (leftAfter > 0) {
+            setStatus(`${chunkItems.length}枚（${totalCuts}カット）を ${zipName} に保存しました。残り ${leftAfter}枚です。`);
+          } else {
+            setStatus(`すべて完了！${chunkItems.length}枚（${totalCuts}カット）を ${zipName} に保存しました。`);
+          }
+        } catch (err) {
+          setStatus(err.message || '一括処理中にエラーが発生しました。', true);
+        } finally {
+          state.isProcessing = false;
+          state.cancelRequested = false;
+          batchChunkSizeEl.disabled = false;
+          dedupeExactEl.disabled = false;
+          updateBatchUI();
+        }
+      }
+
+      // ===== Event Wiring =====
+      function switchMode(mode) {
+        if (state.isProcessing) return;
+        state.mode = mode;
+        const isSingle = mode === 'single';
+        tabSingle.classList.toggle('active', isSingle);
+        tabSingle.setAttribute('aria-selected', String(isSingle));
+        tabBatch.classList.toggle('active', !isSingle);
+        tabBatch.setAttribute('aria-selected', String(!isSingle));
+
+        singlePanel.classList.toggle('hidden', !isSingle);
+        batchPanel.classList.toggle('active', !isSingle);
+
+        if (isSingle) {
+          setStatus(state.singleImage
+            ? `${state.singleFileName} を表示中です。各コマを調整して保存できます。`
+            : '準備完了。分割方法を選んで画像を読み込んでください。');
+        } else {
+          setStatus(state.batchFiles.length > 0
+            ? `一括処理モード：${state.batchFiles.length}枚の画像が登録されています。`
+            : '一括処理モード：最大100枚の画像をドラッグ＆ドロップまたは選択してください。');
+        }
+      }
+
+      tabSingle.addEventListener('click', () => switchMode('single'));
+      tabBatch.addEventListener('click', () => switchMode('batch'));
+
+      splitModeEl.addEventListener('change', () => {
+        populateOutputSizes();
+        if (state.singleImage) {
+          buildCutCards();
+          const preset = getCurrentPreset();
+          setStatus(`分割方法を「${preset.label}」に変更しました。${preset.cols * preset.rows}枚を調整できます。`);
+        }
+        if (state.batchFiles.length > 0) {
+          updateBatchUI();
+        }
+      });
+
+      outputSizeEl.addEventListener('change', rerenderAllSingleCuts);
+      trimPercentEl.addEventListener('input', rerenderAllSingleCuts);
+      logoWidthPctEl.addEventListener('input', rerenderAllSingleCuts);
+
+      logoInputEl.addEventListener('change', async () => {
+        const file = logoInputEl.files && logoInputEl.files[0];
+        if (!file) {
+          state.logoImage = null;
+          clearLogoBtn.classList.remove('visible');
+          rerenderAllSingleCuts();
+          return;
+        }
+        try {
+          state.logoImage = await loadImageFromFile(file);
+          clearLogoBtn.classList.add('visible');
+          rerenderAllSingleCuts();
+          setStatus(`ロゴ画像「${file.name}」を設定しました。各画像の右下に合成されます。`);
+        } catch (err) {
+          setStatus(err.message, true);
+        }
+      });
+
+      clearLogoBtn.addEventListener('click', () => {
+        state.logoImage = null;
+        logoInputEl.value = '';
+        clearLogoBtn.classList.remove('visible');
+        rerenderAllSingleCuts();
+        setStatus('ロゴ画像を解除しました。');
+      });
+
+      // Dropzone helper
+      function bindDropzone(dropzoneEl, inputEl, onFiles) {
+        dropzoneEl.addEventListener('click', () => inputEl.click());
+        dropzoneEl.addEventListener('keydown', e => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            inputEl.click();
+          }
+        });
+        inputEl.addEventListener('change', () => {
+          if (inputEl.files && inputEl.files.length > 0) {
+            onFiles(inputEl.files);
+          }
+        });
+        dropzoneEl.addEventListener('dragover', e => {
+          e.preventDefault();
+          dropzoneEl.classList.add('dragover');
+        });
+        dropzoneEl.addEventListener('dragleave', () => {
+          dropzoneEl.classList.remove('dragover');
+        });
+        dropzoneEl.addEventListener('drop', e => {
+          e.preventDefault();
+          dropzoneEl.classList.remove('dragover');
+          if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+            onFiles(e.dataTransfer.files);
+          }
+        });
+      }
+
+      bindDropzone(singleDropzone, singleFileInput, files => handleSingleFile(files[0]));
+      bindDropzone(batchDropzone, batchFileInput, files => handleBatchFiles(files));
+
+      singleZipBtn.addEventListener('click', saveSingleAllZip);
+      resetPosBtn.addEventListener('click', resetAllPositions);
+      batchZipBtn.addEventListener('click', runBatchZip);
+      batchCancelBtn.addEventListener('click', () => {
+        if (state.isProcessing) {
+          state.cancelRequested = true;
+          batchCancelBtn.disabled = true;
+          setStatus('中断しています...');
+        }
+      });
+      batchClearBtn.addEventListener('click', clearBatchFiles);
+      batchChunkSizeEl.addEventListener('change', updateBatchUI);
+      dedupeExactEl.addEventListener('change', () => {
+        if (dedupeExactEl.checked && state.batchFiles.length > 1) {
+          deduplicateExistingBatch();
+        }
+      });
+
+      // ===== Init =====
+      dateStrEl.value = getTodayYYYYMMDD();
+      populateOutputSizes();
+    })();
+  </script>
+</body>
+</html>
